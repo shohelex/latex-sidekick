@@ -33,13 +33,21 @@ function run(tool, args, dir, timeoutMs) {
 const readHead = (f, max) => { try { return fs.readFileSync(f, 'utf8').slice(0, max); } catch { return ''; } };
 
 function build(file) {
-  if (!file) { console.error('Usage: sidekick.js build <main.tex> [--engine pdflatex|xelatex|lualatex] [--outdir .latex-build] [--timeout 120] [--json] [--all]'); return 2; }
+  if (!file) { console.error('Usage: sidekick.js build <main.tex> [--engine pdflatex|xelatex|lualatex] [--outdir .latex-build] [--timeout 120] [--shell-escape] [--json] [--all]'); return 2; }
   const main = path.resolve(file);
   if (!fs.existsSync(main)) { console.error(`File not found: ${main}`); return 2; }
   const dir = path.dirname(main), outDir = flag('outdir', '.latex-build');
   const engine = { pdflatex: '-pdf', xelatex: '-xelatex', lualatex: '-lualatex' }[flag('engine', 'pdflatex')] || '-pdf';
+  // minted, pythontex, svg and friends shell out to an external program, which
+  // pdflatex refuses to do unless shell escape is on. Detect them so a plain
+  // `build` works on such a document instead of failing with a package error.
+  const SHELL_ESCAPE_PKGS = /(?:usepackage|RequirePackage).{0,120}(?:minted|pythontex|svg|gnuplottex|shellesc|markdown)/;
+  const needsShellEscape = argv.includes('--shell-escape') || SHELL_ESCAPE_PKGS.test(readHead(main, 256 * 1024));
+  const args = [engine, '-interaction=nonstopmode', '-file-line-error', '-synctex=1'];
+  if (needsShellEscape) args.push('-shell-escape');
+  args.push(`-output-directory=${outDir}`, path.basename(main));
   const t0 = Date.now();
-  const { status, log } = run('latexmk', [engine, '-interaction=nonstopmode', '-file-line-error', '-synctex=1', `-output-directory=${outDir}`, path.basename(main)], dir, Number(flag('timeout', 120)) * 1000);
+  const { status, log } = run('latexmk', args, dir, Number(flag('timeout', 120)) * 1000);
   const secs = ((Date.now() - t0) / 1000).toFixed(1);
   const setup = diagnoseSetup(log);
   const stem = path.join(dir, outDir, path.basename(main).replace(/\.tex$/i, ''));

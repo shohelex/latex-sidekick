@@ -16,7 +16,7 @@ In the commands below, `SK` means this skill's folder, so the tool is `node SK/s
    ```
    node SK/scripts/sidekick.js build path/to/main.tex
    ```
-   Options: `--engine xelatex|lualatex`, `--outdir .latex-build`, `--timeout 120`, `--json` (machine-readable), `--all` (also list overfull/underfull box notes), `--native` (skip WSL on Windows).
+   Options: `--engine xelatex|lualatex`, `--outdir .latex-build`, `--timeout 120`, `--json` (machine-readable), `--all` (also list overfull/underfull box notes), `--native` (skip WSL on Windows), `--shell-escape` (switched on automatically when the document loads `minted`, `pythontex`, `svg` or another package that shells out).
 3. Read the report. Each line is `ERROR|WARNING file:line message`, then `source:` (what LaTeX was reading) and `hint:`. Exit code: 0 clean, 1 problems in the document, 2 the setup is broken (see `SETUP PROBLEM`).
 4. Fix errors first, then warnings. Make the smallest edit that fixes the problem and leave the rest of the text exactly as it is. Typical fixes:
    - *Undefined control sequence* with a known package: add `\usepackage{...}` after the last existing `\usepackage` (the hint names the package). Otherwise check the spelling.
